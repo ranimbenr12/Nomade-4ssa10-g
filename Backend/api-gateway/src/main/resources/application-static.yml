@@ -1,0 +1,25 @@
+# =====================================================================
+#  Partie 2 - methode 2 : configuration STATIQUE dans le fichier de config
+#  Lancer avec le profil "static" :
+#    mvn spring-boot:run -Dspring-boot.run.profiles=static
+#  La Gateway pointe directement sur l'adresse du Transport Service, sans Eureka.
+#  Point de vigilance : le port (8084) doit etre celui reellement utilise par le service.
+# =====================================================================
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: TRANSPORT
+          uri: http://localhost:8084
+          predicates:
+            - Path=/vehicules/**,/locations/**,/navettes/**,/reservations-navette/**
+        - id: TRANSPORT-DOCS
+          uri: http://localhost:8084
+          predicates:
+            - Path=/transport/v3/api-docs
+          filters:
+            - RewritePath=/transport/(?<segment>.*), /$\{segment}
+
+eureka:
+  client:
+    enabled: false

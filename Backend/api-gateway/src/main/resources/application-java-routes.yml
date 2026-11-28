@@ -1,0 +1,14 @@
+# =====================================================================
+#  Partie 2 - methode 1 : routes definies en Java (config/StaticRoutesConfig)
+#  Lancer avec le profil "java-routes" :
+#    mvn spring-boot:run -Dspring-boot.run.profiles=java-routes
+#  On vide les routes du fichier yml pour ne garder que celles du RouteLocator.
+# =====================================================================
+spring:
+  cloud:
+    gateway:
+      routes: []
+
+eureka:
+  client:
+    enabled: false

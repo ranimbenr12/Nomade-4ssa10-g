@@ -1,0 +1,148 @@
+{
+  "info": {
+    "name": "Atelier API Gateway - Transport Service (Nomade)",
+    "description": "Toutes les requetes passent par la Gateway (http://localhost:8085). Ordre conseille : 1 -> 9. L'en-tete de reponse X-Instance-Port indique l'instance choisie par le load balancer.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gateway", "value": "http://localhost:8085" }
+  ],
+  "item": [
+    {
+      "name": "1 - Ajouter un vehicule (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"partenaireId\": 10,\n  \"marque\": \"Kia\",\n  \"modele\": \"Picanto\",\n  \"immatriculation\": \"215 TU 4521\",\n  \"categorie\": \"ECONOMIQUE\",\n  \"nombrePlaces\": 5,\n  \"boiteVitesse\": \"MANUELLE\",\n  \"carburant\": \"ESSENCE\",\n  \"prixParJour\": 90.00,\n  \"ville\": \"Hammamet\"\n}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "pm.collectionVariables.set('vehiculeId', pm.response.json().id);"
+      ] } }]
+    },
+    {
+      "name": "2 - Chercher les vehicules disponibles (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/vehicules?ville=Hammamet&debut=2027-07-01&fin=2027-07-05"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "console.log('Instance : ' + pm.response.headers.get('X-Instance-Port'));"
+      ] } }]
+    },
+    {
+      "name": "3 - Louer une voiture (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/locations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": 1,\n  \"vehiculeId\": {{vehiculeId}},\n  \"reservationHotelId\": 100,\n  \"dateDebut\": \"2027-07-01\",\n  \"dateFin\": \"2027-07-05\",\n  \"lieuPrise\": \"Aeroport Enfidha\",\n  \"lieuRetour\": \"Hotel Hammamet\"\n}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "pm.collectionVariables.set('locationId', pm.response.json().id);"
+      ] } }]
+    },
+    {
+      "name": "4 - Louer la meme voiture sur les memes dates (409)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/locations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": 2,\n  \"vehiculeId\": {{vehiculeId}},\n  \"dateDebut\": \"2027-07-03\",\n  \"dateFin\": \"2027-07-06\",\n  \"lieuPrise\": \"Hammamet\",\n  \"lieuRetour\": \"Hammamet\"\n}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+      ] } }]
+    },
+    {
+      "name": "5 - Confirmer la location (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/locations/{{locationId}}/statut",
+        "body": { "mode": "raw", "raw": "{\n  \"statut\": \"CONFIRMEE\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "6 - Ajouter une navette (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/navettes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"partenaireId\": 20,\n  \"hotelId\": 5,\n  \"aeroport\": \"ENFIDHA\",\n  \"direction\": \"AEROPORT_VERS_HOTEL\",\n  \"capacite\": 8,\n  \"prixParPersonne\": 25.00\n}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "pm.collectionVariables.set('navetteId', pm.response.json().id);"
+      ] } }]
+    },
+    {
+      "name": "7 - Chercher une navette (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/navettes?aeroport=ENFIDHA&direction=AEROPORT_VERS_HOTEL&dateHeure=2027-07-01T14:30:00"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "8 - Reserver une navette (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/navettes/{{navetteId}}/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": 1,\n  \"dateHeure\": \"2027-07-01T14:30:00\",\n  \"numeroVol\": \"TU 745\",\n  \"nombrePassagers\": 3\n}"
+        }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created', () => pm.response.to.have.status(201));",
+        "pm.collectionVariables.set('reservationNavetteId', pm.response.json().id);"
+      ] } }]
+    },
+    {
+      "name": "9 - Annuler la reservation navette (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/reservations-navette/{{reservationNavetteId}}/statut",
+        "body": { "mode": "raw", "raw": "{\n  \"statut\": \"ANNULEE\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "10 - Location introuvable (404)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{gateway}}/locations/99999/statut",
+        "body": { "mode": "raw", "raw": "{\n  \"statut\": \"CONFIRMEE\"\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }]
+    }
+  ]
+}

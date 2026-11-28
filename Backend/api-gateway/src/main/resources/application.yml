@@ -1,0 +1,102 @@
+# =====================================================================
+#  API Gateway Nomade - configuration DYNAMIQUE (Partie 3 du workshop)
+#  La Gateway ne connait pas l'adresse du Transport Service : elle demande
+#  a Eureka les instances de "transport-service" (lb://) et en choisit une.
+# =====================================================================
+server:
+  port: 8085
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # --- Transport Service (Rayen) : tous les endpoints du contrat d'API ---
+        - id: TRANSPORT
+          uri: lb://transport-service
+          predicates:
+            - Path=/vehicules/**,/locations/**,/navettes/**,/reservations-navette/**
+          filters:
+            # Bonus : si le service ne repond plus, le circuit s'ouvre -> reponse de repli
+            - name: CircuitBreaker
+              args:
+                name: transportCB
+                fallbackUri: forward:/fallback/transport
+
+        # --- Documentation OpenAPI du Transport Service, exposee via la Gateway (Partie 4) ---
+        #     /transport/v3/api-docs  ->  transport-service /v3/api-docs
+        - id: TRANSPORT-DOCS
+          uri: lb://transport-service
+          predicates:
+            - Path=/transport/v3/api-docs
+          filters:
+            - RewritePath=/transport/(?<segment>.*), /$\{segment}
+
+        # --- Services des autres membres : a decommenter quand ils sont prets ---
+        # - id: BOOKING
+        #   uri: lb://booking-service
+        #   predicates:
+        #     - Path=/hotels/**,/reservations/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+    # la Gateway rafraichit son cache du registre toutes les 5 s (30 s par defaut)
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    # en local : evite d'annoncer l'IP d'une carte virtuelle (169.254.x.x / VPN)
+    ip-address: 127.0.0.1
+
+info:
+  app:
+    name: API Gateway
+    description: Point d'entree unique du projet Nomade (port 8085)
+
+# --- Partie 4 : portail Swagger unifie -> http://localhost:8085/swagger-ui.html ---
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Transport
+        url: /transport/v3/api-docs
+      # - name: Booking
+      #   url: /booking/v3/api-docs
+
+# --- Bonus : seuils du Circuit Breaker ---
+resilience4j:
+  circuitbreaker:
+    instances:
+      transportCB:
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+  timelimiter:
+    instances:
+      transportCB:
+        timeout-duration: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway,circuitbreakers
+  info:
+    env:
+      enabled: true
+  endpoint:
+    health:
+      show-details: always
+
+# --- Partie 3, question 2.a : voir dans la console l'instance choisie pour chaque requete ---
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+    reactor.netty.http.client: DEBUG
