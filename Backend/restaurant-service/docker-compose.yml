@@ -1,0 +1,48 @@
+services:
+
+  # Base MySQL propre au restaurant-service (port 3307 sur le PC pour ne pas gener XAMPP)
+  restaurant-db:
+    image: mysql:8.4
+    container_name: restaurant-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: nomade_restaurant
+    ports:
+      - "3307:3306"
+    volumes:
+      - restaurant-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # RabbitMQ + interface web d'administration (utilise a l'etape D)
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"     # connexions des microservices
+      - "15672:15672"   # interface web http://localhost:15672 (guest / guest)
+
+  restaurant-service:
+    build: .
+    image: nomade/restaurant-service:latest
+    container_name: restaurant-service
+    ports:
+      - "8084:8084"
+    environment:
+      DB_HOST: restaurant-db
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      # Eureka tourne sur le PC (IntelliJ), pas dans Docker
+      EUREKA_URL: http://host.docker.internal:8761/eureka
+    depends_on:
+      restaurant-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+
+volumes:
+  restaurant-db-data:
