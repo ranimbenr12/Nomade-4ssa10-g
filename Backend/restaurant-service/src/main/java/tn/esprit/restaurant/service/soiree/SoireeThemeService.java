@@ -69,10 +69,29 @@ public class SoireeThemeService {
     @Transactional
     public void delete(Long id) {
         soireeRepository.delete(getSoiree(id));
+        soireeRepository.flush(); // 409 tout de suite s'il reste des réservations liées
     }
 
     public SoireeTheme getSoiree(Long id) {
         return soireeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Soirée", id));
+    }
+
+    /** Retire des places (réservation). 409 s'il n'en reste pas assez. */
+    @Transactional
+    public void reserverPlaces(SoireeTheme soiree, int nbPlaces) {
+        if (nbPlaces > soiree.getPlacesRestantes()) {
+            throw new ConflictException("Il ne reste que " + soiree.getPlacesRestantes()
+                    + " place(s) pour la soirée \"" + soiree.getTitre() + "\", " + nbPlaces + " demandée(s)");
+        }
+        soiree.setPlacesRestantes(soiree.getPlacesRestantes() - nbPlaces);
+        soireeRepository.save(soiree);
+    }
+
+    /** Rend des places (annulation, suppression ou réduction d'une réservation). */
+    @Transactional
+    public void libererPlaces(SoireeTheme soiree, int nbPlaces) {
+        soiree.setPlacesRestantes(Math.min(soiree.getPlacesTotal(), soiree.getPlacesRestantes() + nbPlaces));
+        soireeRepository.save(soiree);
     }
 }
