@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.controller.restaurant;
 
+import java.util.UUID;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import tn.esprit.restaurant.dto.restaurant.RestaurantResponse;
 import tn.esprit.restaurant.service.avis.AvisService;
 import tn.esprit.restaurant.service.menu.MenuService;
 import tn.esprit.restaurant.service.restaurant.RestaurantService;
+import tn.esprit.restaurant.dto.restaurant.ResidentResponse;
 
 import java.net.URI;
 import java.util.List;
@@ -33,7 +35,7 @@ public class RestaurantController {
 
     // GET /api/restaurants?hotelId=1&typeCuisine=Méditerranéenne  (filtres optionnels)
     @GetMapping
-    public List<RestaurantResponse> findAll(@RequestParam(required = false) Long hotelId,
+    public List<RestaurantResponse> findAll(@RequestParam(required = false) UUID hotelId,
                                             @RequestParam(required = false) String typeCuisine) {
         return service.findAll(hotelId, typeCuisine);
     }
@@ -54,6 +56,13 @@ public class RestaurantController {
     @GetMapping("/{id}/avis")
     public List<AvisResponse> findAvis(@PathVariable Long id) {
         return avisService.findByRestaurant(id);
+    }
+
+    // GET /api/restaurants/{id}/resident?clientId=...  → "Êtes-vous résident ?" (appel Feign vers Booking)
+    // 200 résident (réduction + formule) · 403 pas de séjour · 404 restaurant inconnu · 503 Booking indisponible
+    @GetMapping("/{id}/resident")
+    public ResidentResponse verifierResident(@PathVariable Long id, @RequestParam UUID clientId) {
+        return service.verifierResident(id, clientId);
     }
 
     // POST /api/restaurants  → 201 Created

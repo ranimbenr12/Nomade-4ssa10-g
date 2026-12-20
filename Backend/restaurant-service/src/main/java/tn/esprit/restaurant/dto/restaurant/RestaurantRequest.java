@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.restaurant;
 
+import java.util.UUID;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import tn.esprit.restaurant.entity.restaurant.RestaurantStatus;
@@ -7,16 +8,14 @@ import tn.esprit.restaurant.entity.restaurant.RestaurantStatus;
 public record RestaurantRequest(
 
         @NotNull(message = "hotelId est obligatoire")
-        @Positive(message = "hotelId doit être positif")
-        Long hotelId,
+        UUID hotelId,
 
         @NotBlank(message = "hotelNom est obligatoire")
         @Size(max = 100, message = "hotelNom : 100 caractères maximum")
         String hotelNom,
 
         @NotNull(message = "prestataireId est obligatoire")
-        @Positive(message = "prestataireId doit être positif")
-        Long prestataireId,
+        UUID prestataireId,
 
         @NotBlank(message = "nom est obligatoire")
         @Size(max = 100, message = "nom : 100 caractères maximum")

@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.reservation;
 
+import java.util.UUID;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -10,8 +11,8 @@ public record TableReservationResponse(
         Long id,
         Long restaurantId,
         Long tableId,
-        Long clientId,
-        Long sejourId,
+        UUID clientId,
+        UUID sejourId,
         TypeClient typeClient,
         LocalDate date,
         LocalTime heure,

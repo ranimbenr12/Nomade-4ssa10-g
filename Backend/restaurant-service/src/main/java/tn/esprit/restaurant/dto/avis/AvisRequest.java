@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.avis;
 
+import java.util.UUID;
 import jakarta.validation.constraints.*;
 
 public record AvisRequest(
@@ -9,8 +10,7 @@ public record AvisRequest(
         Long restaurantId,
 
         @NotNull(message = "clientId est obligatoire")
-        @Positive(message = "clientId doit être positif")
-        Long clientId,
+        UUID clientId,
 
         @NotNull(message = "note est obligatoire")
         @Min(value = 1, message = "note doit être entre 1 et 5")

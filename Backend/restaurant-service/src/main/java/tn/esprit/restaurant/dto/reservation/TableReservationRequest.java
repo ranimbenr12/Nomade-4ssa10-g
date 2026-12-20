@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.reservation;
 
+import java.util.UUID;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -16,11 +17,9 @@ public record TableReservationRequest(
         Long tableId,
 
         @NotNull(message = "clientId est obligatoire")
-        @Positive(message = "clientId doit être positif")
-        Long clientId,
+        UUID clientId,
 
-        @Positive(message = "sejourId doit être positif")
-        Long sejourId,
+        UUID sejourId,
 
         @NotNull(message = "typeClient est obligatoire (RESIDENT ou PASSAGER)")
         TypeClient typeClient,

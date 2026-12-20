@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.controller.roomservice;
 
+import java.util.UUID;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -27,8 +28,8 @@ public class RoomServiceOrderController {
     // GET /api/room-service/orders?restaurantId=...&clientId=...&sejourId=...  (filtres optionnels)
     @GetMapping
     public List<RoomServiceOrderResponse> findAll(@RequestParam(required = false) Long restaurantId,
-                                                  @RequestParam(required = false) Long clientId,
-                                                  @RequestParam(required = false) Long sejourId) {
+                                                  @RequestParam(required = false) UUID clientId,
+                                                  @RequestParam(required = false) UUID sejourId) {
         return service.findAll(restaurantId, clientId, sejourId);
     }
 

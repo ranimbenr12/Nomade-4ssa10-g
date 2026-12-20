@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.service.roomservice;
 
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.restaurant.common.exception.BadRequestException;
@@ -41,7 +42,7 @@ public class RoomServiceOrderService {
     }
 
     /** Liste les commandes, avec filtres optionnels restaurantId, clientId et sejourId (un seul à la fois) */
-    public List<RoomServiceOrderResponse> findAll(Long restaurantId, Long clientId, Long sejourId) {
+    public List<RoomServiceOrderResponse> findAll(Long restaurantId, UUID clientId, UUID sejourId) {
         List<RoomServiceOrder> orders;
         if (restaurantId != null) {
             orders = orderRepository.findByRestaurantId(restaurantId);

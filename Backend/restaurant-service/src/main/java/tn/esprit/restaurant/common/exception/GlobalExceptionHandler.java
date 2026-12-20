@@ -31,7 +31,19 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide", ex.getMessage());
     }
 
-    /** Erreurs de validation (@NotBlank, @Positive...) */
+    /** Le client n'a pas le droit (ex. pas de séjour en cours dans cet hôtel) */
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbidden(ForbiddenException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Accès refusé", ex.getMessage());
+    }
+
+    /** Un service distant (Booking...) ne répond pas : repli Resilience4j */
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ProblemDetail handleUnavailable(ServiceUnavailableException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service indisponible", ex.getMessage());
+    }
+
+    /** Erreurs de validation (@NotBlank, @NotNull...) */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> erreurs = new LinkedHashMap<>();
@@ -47,14 +59,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Requête invalide",
-                "Le corps de la requête est absent ou mal formé (vérifiez les valeurs des enums et le format des dates)");
+                "Le corps de la requête est absent ou mal formé (vérifiez les valeurs des enums, les UUID et le format des dates)");
     }
 
-    /** Paramètre d'URL invalide (ex. /api/restaurants/abc ou ?statut=XYZ) */
+    /** Paramètre d'URL invalide (ex. /api/restaurants/abc ou ?hotelId=abc) */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return problem(HttpStatus.BAD_REQUEST, "Paramètre invalide",
                 "Le paramètre \"" + ex.getName() + "\" a une valeur incorrecte");
+    }
+
+    /** Paramètre d'URL obligatoire absent (ex. /api/restaurants/1/resident sans clientId) */
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ProblemDetail handleMissingParam(org.springframework.web.bind.MissingServletRequestParameterException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Paramètre manquant",
+                "Le paramètre \"" + ex.getParameterName() + "\" est obligatoire");
     }
 
     /** Clé étrangère ou contrainte d'unicité violée (ex. supprimer un restaurant qui a encore des menus) */

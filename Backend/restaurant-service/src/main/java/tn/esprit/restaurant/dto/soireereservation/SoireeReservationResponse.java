@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.soireereservation;
 
+import java.util.UUID;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import tn.esprit.restaurant.entity.reservation.TypeClient;
@@ -9,8 +10,8 @@ public record SoireeReservationResponse(
         Long id,
         Long soireeId,
         String soireeTitre,
-        Long clientId,
-        Long sejourId,
+        UUID clientId,
+        UUID sejourId,
         TypeClient typeClient,
         int nbPlaces,
         BigDecimal montant,

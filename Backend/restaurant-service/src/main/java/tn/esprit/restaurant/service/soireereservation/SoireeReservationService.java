@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.service.soireereservation;
 
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.restaurant.common.exception.BadRequestException;
@@ -35,7 +36,7 @@ public class SoireeReservationService {
     }
 
     /** Liste les réservations, avec filtres optionnels soireeId et clientId */
-    public List<SoireeReservationResponse> findAll(Long soireeId, Long clientId) {
+    public List<SoireeReservationResponse> findAll(Long soireeId, UUID clientId) {
         List<SoireeReservation> reservations;
         if (soireeId != null && clientId != null) {
             reservations = reservationRepository.findBySoireeIdAndClientId(soireeId, clientId);

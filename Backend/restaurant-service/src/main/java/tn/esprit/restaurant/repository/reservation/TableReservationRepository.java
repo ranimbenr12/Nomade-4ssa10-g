@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.repository.reservation;
 
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
@@ -13,9 +14,9 @@ public interface TableReservationRepository extends JpaRepository<TableReservati
 
     List<TableReservation> findByRestaurantId(Long restaurantId);
 
-    List<TableReservation> findByClientId(Long clientId);
+    List<TableReservation> findByClientId(UUID clientId);
 
-    List<TableReservation> findByRestaurantIdAndClientId(Long restaurantId, Long clientId);
+    List<TableReservation> findByRestaurantIdAndClientId(Long restaurantId, UUID clientId);
 
     boolean existsByRestaurantTableIdAndDateAndHeureAndStatut(Long tableId, LocalDate date, LocalTime heure,
                                                               TableReservationStatus statut);

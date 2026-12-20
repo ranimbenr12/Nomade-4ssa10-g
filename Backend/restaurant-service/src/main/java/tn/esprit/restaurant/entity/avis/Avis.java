@@ -1,6 +1,9 @@
 package tn.esprit.restaurant.entity.avis;
 
+import java.util.UUID;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 import tn.esprit.restaurant.entity.restaurant.Restaurant;
 
@@ -18,8 +21,9 @@ public class Avis {
     private Restaurant restaurant;
 
     // id externe : User Service
-    @Column(nullable = false)
-    private Long clientId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, length = 36)
+    private UUID clientId;
 
     private int note;
 
@@ -48,11 +52,11 @@ public class Avis {
         this.restaurant = restaurant;
     }
 
-    public Long getClientId() {
+    public UUID getClientId() {
         return clientId;
     }
 
-    public void setClientId(Long clientId) {
+    public void setClientId(UUID clientId) {
         this.clientId = clientId;
     }
 

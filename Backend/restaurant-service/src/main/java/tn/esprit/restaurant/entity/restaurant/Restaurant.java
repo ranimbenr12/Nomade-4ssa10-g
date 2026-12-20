@@ -1,6 +1,9 @@
 package tn.esprit.restaurant.entity.restaurant;
 
+import java.util.UUID;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 
 @Entity
@@ -13,15 +16,17 @@ public class Restaurant {
     private Long id;
 
     // Hôtel où se trouve le restaurant (id externe : Booking Service)
-    @Column(nullable = false)
-    private Long hotelId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, length = 36)
+    private UUID hotelId;
 
     @Column(nullable = false, length = 100)
     private String hotelNom;
 
     // Partenaire propriétaire (id externe : User Service)
-    @Column(nullable = false)
-    private Long prestataireId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, length = 36)
+    private UUID prestataireId;
 
     @Column(nullable = false, length = 100)
     private String nom;
@@ -60,11 +65,11 @@ public class Restaurant {
         this.id = id;
     }
 
-    public Long getHotelId() {
+    public UUID getHotelId() {
         return hotelId;
     }
 
-    public void setHotelId(Long hotelId) {
+    public void setHotelId(UUID hotelId) {
         this.hotelId = hotelId;
     }
 
@@ -76,11 +81,11 @@ public class Restaurant {
         this.hotelNom = hotelNom;
     }
 
-    public Long getPrestataireId() {
+    public UUID getPrestataireId() {
         return prestataireId;
     }
 
-    public void setPrestataireId(Long prestataireId) {
+    public void setPrestataireId(UUID prestataireId) {
         this.prestataireId = prestataireId;
     }
 

@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.repository.soireereservation;
 
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
@@ -10,7 +11,7 @@ public interface SoireeReservationRepository extends JpaRepository<SoireeReserva
 
     List<SoireeReservation> findBySoireeId(Long soireeId);
 
-    List<SoireeReservation> findByClientId(Long clientId);
+    List<SoireeReservation> findByClientId(UUID clientId);
 
-    List<SoireeReservation> findBySoireeIdAndClientId(Long soireeId, Long clientId);
+    List<SoireeReservation> findBySoireeIdAndClientId(Long soireeId, UUID clientId);
 }

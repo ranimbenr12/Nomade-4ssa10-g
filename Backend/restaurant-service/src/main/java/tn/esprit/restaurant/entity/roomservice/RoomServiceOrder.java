@@ -1,6 +1,9 @@
 package tn.esprit.restaurant.entity.roomservice;
 
+import java.util.UUID;
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -20,12 +23,14 @@ public class RoomServiceOrder {
     private Restaurant restaurant;
 
     // id externe : User Service
-    @Column(nullable = false)
-    private Long clientId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, length = 36)
+    private UUID clientId;
 
     // id externe : Booking Service (le room service est réservé aux résidents)
-    @Column(nullable = false)
-    private Long sejourId;
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, length = 36)
+    private UUID sejourId;
 
     @Column(nullable = false, length = 10)
     private String numeroChambre;
@@ -63,19 +68,19 @@ public class RoomServiceOrder {
         this.restaurant = restaurant;
     }
 
-    public Long getClientId() {
+    public UUID getClientId() {
         return clientId;
     }
 
-    public void setClientId(Long clientId) {
+    public void setClientId(UUID clientId) {
         this.clientId = clientId;
     }
 
-    public Long getSejourId() {
+    public UUID getSejourId() {
         return sejourId;
     }
 
-    public void setSejourId(Long sejourId) {
+    public void setSejourId(UUID sejourId) {
         this.sejourId = sejourId;
     }
 

@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.dto.roomservice;
 
+import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -11,12 +12,10 @@ public record RoomServiceOrderRequest(
         Long restaurantId,
 
         @NotNull(message = "clientId est obligatoire")
-        @Positive(message = "clientId doit être positif")
-        Long clientId,
+        UUID clientId,
 
         @NotNull(message = "sejourId est obligatoire")
-        @Positive(message = "sejourId doit être positif")
-        Long sejourId,
+        UUID sejourId,
 
         @NotBlank(message = "numeroChambre est obligatoire")
         @Size(max = 10, message = "numeroChambre : 10 caractères maximum")

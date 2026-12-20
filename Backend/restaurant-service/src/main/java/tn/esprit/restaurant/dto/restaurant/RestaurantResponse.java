@@ -1,13 +1,14 @@
 package tn.esprit.restaurant.dto.restaurant;
 
+import java.util.UUID;
 import java.math.BigDecimal;
 import tn.esprit.restaurant.entity.restaurant.RestaurantStatus;
 
 public record RestaurantResponse(
         Long id,
-        Long hotelId,
+        UUID hotelId,
         String hotelNom,
-        Long prestataireId,
+        UUID prestataireId,
         String nom,
         String typeCuisine,
         String emplacement,

@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.controller.reservation;
 
+import java.util.UUID;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,7 @@ public class TableReservationController {
     // GET /api/table-reservations?restaurantId=...&clientId=...  (filtres optionnels)
     @GetMapping
     public List<TableReservationResponse> findAll(@RequestParam(required = false) Long restaurantId,
-                                                  @RequestParam(required = false) Long clientId) {
+                                                  @RequestParam(required = false) UUID clientId) {
         return service.findAll(restaurantId, clientId);
     }
 

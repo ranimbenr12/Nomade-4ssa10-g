@@ -1,5 +1,6 @@
 package tn.esprit.restaurant.repository.roomservice;
 
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
@@ -10,7 +11,7 @@ public interface RoomServiceOrderRepository extends JpaRepository<RoomServiceOrd
 
     List<RoomServiceOrder> findByRestaurantId(Long restaurantId);
 
-    List<RoomServiceOrder> findByClientId(Long clientId);
+    List<RoomServiceOrder> findByClientId(UUID clientId);
 
-    List<RoomServiceOrder> findBySejourId(Long sejourId);
+    List<RoomServiceOrder> findBySejourId(UUID sejourId);
 }
