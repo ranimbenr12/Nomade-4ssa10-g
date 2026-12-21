@@ -24,6 +24,8 @@ import tn.esprit.restaurant.mapper.roomservice.RoomServiceOrderMapper;
 import tn.esprit.restaurant.repository.roomservice.RoomServiceOrderRepository;
 import tn.esprit.restaurant.service.plat.PlatService;
 import tn.esprit.restaurant.service.restaurant.RestaurantService;
+import tn.esprit.restaurant.messaging.RestaurantEventPublisher;
+
 
 @Service
 @Transactional(readOnly = true)
@@ -32,13 +34,16 @@ public class RoomServiceOrderService {
     private final RoomServiceOrderRepository orderRepository;
     private final RestaurantService restaurantService;
     private final PlatService platService;
+    private final RestaurantEventPublisher eventPublisher;
 
     public RoomServiceOrderService(RoomServiceOrderRepository orderRepository,
                                    RestaurantService restaurantService,
-                                   PlatService platService) {
+                                   PlatService platService,
+                                   RestaurantEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.restaurantService = restaurantService;
         this.platService = platService;
+        this.eventPublisher = eventPublisher;
     }
 
     /** Liste les commandes, avec filtres optionnels restaurantId, clientId et sejourId (un seul à la fois) */
@@ -77,7 +82,9 @@ public class RoomServiceOrderService {
         order.setDateCommande(LocalDateTime.now());
         order.setStatut(OrderStatus.EN_ATTENTE);
         remplirLignes(order, request.lignes());
-        return RoomServiceOrderMapper.toResponse(orderRepository.save(order));
+        RoomServiceOrder saved = orderRepository.save(order);
+        eventPublisher.publierRoomServiceOrdered(saved); // envoyé après le commit
+        return RoomServiceOrderMapper.toResponse(saved);
     }
 
     /** Modification possible seulement tant que la commande est EN_ATTENTE */
@@ -116,6 +123,15 @@ public class RoomServiceOrderService {
             throw new ConflictException("Une commande " + order.getStatut() + " ne peut pas être supprimée");
         }
         orderRepository.delete(order);
+    }
+
+    /** Réaction à ReservationCancelled (Booking) : annule les commandes pas encore livrées du séjour. Idempotent. */
+    @Transactional
+    public int annulerParSejour(UUID sejourId) {
+        List<RoomServiceOrder> aAnnuler = orderRepository.findBySejourIdAndStatutIn(
+                sejourId, List.of(OrderStatus.EN_ATTENTE, OrderStatus.EN_PREPARATION));
+        aAnnuler.forEach(o -> o.setStatut(OrderStatus.ANNULEE));
+        return aAnnuler.size();
     }
 
     public RoomServiceOrder getOrder(Long id) {

@@ -120,6 +120,20 @@ public class SoireeReservationService {
         reservationRepository.delete(reservation);
     }
 
+    /** Réaction à ReservationCancelled (Booking) : annule les réservations de soirée à venir et rend les places. Idempotent. */
+    @Transactional
+    public int annulerParSejour(UUID sejourId) {
+        int annulees = 0;
+        for (SoireeReservation r : reservationRepository.findBySejourIdAndStatut(sejourId, SoireeReservationStatus.CONFIRMEE)) {
+            if (r.getSoiree().getDateHeure().isAfter(LocalDateTime.now())) {
+                soireeService.libererPlaces(r.getSoiree(), r.getNbPlaces());
+                r.setStatut(SoireeReservationStatus.ANNULEE);
+                annulees++;
+            }
+        }
+        return annulees;
+    }
+
     public SoireeReservation getReservation(Long id) {
         return reservationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Réservation de soirée", id));

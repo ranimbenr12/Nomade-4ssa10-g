@@ -38,6 +38,7 @@ services:
       DB_PASSWORD: root
       # Eureka tourne sur le PC (IntelliJ), pas dans Docker
       EUREKA_URL: http://host.docker.internal:8761/eureka
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       restaurant-db:
         condition: service_healthy

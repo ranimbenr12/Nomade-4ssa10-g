@@ -49,6 +49,12 @@
             <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
         </dependency>
 
+        <!-- Communication asynchrone : RabbitMQ (AMQP 0.9.1, RabbitTemplate / @RabbitListener) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+        </dependency>
+
         <!-- Base de données MySQL (choisie dans la présentation) -->
         <dependency>
             <groupId>com.mysql</groupId>

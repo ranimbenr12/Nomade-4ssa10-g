@@ -23,4 +23,6 @@ public interface TableReservationRepository extends JpaRepository<TableReservati
 
     boolean existsByRestaurantTableIdAndDateAndHeureAndStatutAndIdNot(Long tableId, LocalDate date, LocalTime heure,
                                                                       TableReservationStatus statut, Long id);
+
+    List<TableReservation> findBySejourIdAndStatut(UUID sejourId, TableReservationStatus statut);
 }

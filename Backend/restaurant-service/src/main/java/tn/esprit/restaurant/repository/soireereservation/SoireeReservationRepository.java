@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 import tn.esprit.restaurant.entity.soireereservation.SoireeReservation;
+import tn.esprit.restaurant.entity.soireereservation.SoireeReservationStatus;
 
 @Repository
 public interface SoireeReservationRepository extends JpaRepository<SoireeReservation, Long> {
@@ -14,4 +15,6 @@ public interface SoireeReservationRepository extends JpaRepository<SoireeReserva
     List<SoireeReservation> findByClientId(UUID clientId);
 
     List<SoireeReservation> findBySoireeIdAndClientId(Long soireeId, UUID clientId);
+
+    List<SoireeReservation> findBySejourIdAndStatut(UUID sejourId, SoireeReservationStatus statut);
 }

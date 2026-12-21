@@ -22,6 +22,7 @@ import tn.esprit.restaurant.mapper.reservation.TableReservationMapper;
 import tn.esprit.restaurant.repository.reservation.TableReservationRepository;
 import tn.esprit.restaurant.service.restaurant.RestaurantService;
 import tn.esprit.restaurant.service.table.RestaurantTableService;
+import tn.esprit.restaurant.messaging.RestaurantEventPublisher;
 
 @Service
 @Transactional(readOnly = true)
@@ -30,13 +31,16 @@ public class TableReservationService {
     private final TableReservationRepository reservationRepository;
     private final RestaurantService restaurantService;
     private final RestaurantTableService tableService;
+    private final RestaurantEventPublisher eventPublisher;
 
     public TableReservationService(TableReservationRepository reservationRepository,
                                    RestaurantService restaurantService,
-                                   RestaurantTableService tableService) {
+                                   RestaurantTableService tableService,
+                                   RestaurantEventPublisher eventPublisher) {
         this.reservationRepository = reservationRepository;
         this.restaurantService = restaurantService;
         this.tableService = tableService;
+        this.eventPublisher = eventPublisher;
     }
 
     /** Liste les réservations, avec filtres optionnels restaurantId et clientId */
@@ -65,7 +69,11 @@ public class TableReservationService {
         }
         TableReservation reservation = new TableReservation();
         appliquer(reservation, request, null);
-        return TableReservationMapper.toResponse(reservationRepository.save(reservation));
+        TableReservation saved = reservationRepository.save(reservation);
+        if (saved.getStatut() == TableReservationStatus.CONFIRMEE) {
+            eventPublisher.publierTableReserved(saved); // envoyé après le commit
+        }
+        return TableReservationMapper.toResponse(saved);
     }
 
     @Transactional
@@ -85,6 +93,17 @@ public class TableReservationService {
             throw new ConflictException("Une réservation terminée ne peut pas être supprimée");
         }
         reservationRepository.delete(reservation);
+    }
+
+    /** Réaction à ReservationCancelled (Booking) : annule les réservations de table à venir du séjour. Idempotent. */
+    @Transactional
+    public int annulerParSejour(UUID sejourId) {
+        List<TableReservation> aAnnuler = reservationRepository
+                .findBySejourIdAndStatut(sejourId, TableReservationStatus.CONFIRMEE).stream()
+                .filter(r -> !r.getDate().isBefore(LocalDate.now()))
+                .toList();
+        aAnnuler.forEach(r -> r.setStatut(TableReservationStatus.ANNULEE));
+        return aAnnuler.size();
     }
 
     public TableReservation getReservation(Long id) {
