@@ -1,0 +1,25 @@
+# Fichiers IntelliJ
+.idea
+*.iml
+
+# Maven (pas utile dans l'image : on copie seulement le .jar déjà construit)
+.mvn
+mvnw
+mvnw.cmd
+
+# Code source (déjà compilé dans target/*.jar)
+src
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker (pas besoin de les copier dans l'image)
+docker-compose.yml
+
+# Sauvegarde de l'image (docker save) : trop lourde
+*.tar
+
+# Divers
+HELP.md
