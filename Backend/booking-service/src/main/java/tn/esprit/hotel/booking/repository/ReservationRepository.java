@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import tn.esprit.hotel.booking.entity.Reservation;
 import tn.esprit.hotel.booking.enums.StatutReservation;
+import java.util.Optional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -42,5 +43,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
                                     @Param("fin") LocalDate fin,
                                     @Param("statuts") List<StatutReservation> statuts,
                                     @Param("reservationId") UUID reservationId);
+    // séjour confirmé ou en cours d'un client dans un hôtel, pas encore terminé
+    Optional<Reservation> findFirstByClientIdAndHotelIdAndStatutInAndDateFinGreaterThanEqualOrderByDateDebutAsc(
+            UUID clientId, UUID hotelId, List<StatutReservation> statuts, LocalDate aujourdHui);
 
 }

@@ -11,6 +11,9 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
+import feign.FeignException;
+import feign.RetryableException;
+import feign.codec.DecodeException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -50,5 +53,24 @@ public class GlobalExceptionHandler {
         body.put("error", status.getReasonPhrase());
         body.put("message", message);
         return ResponseEntity.status(status).body(body);
+    }
+    // ---------- erreurs de communication avec un autre microservice (Feign) ----------
+
+    // ressource introuvable dans le service distant → 404
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<Map<String, Object>> remoteNotFound(FeignException.NotFound ex) {
+        return build(HttpStatus.NOT_FOUND, "Ressource introuvable dans le service distant");
+    }
+
+    // réponse JSON illisible pour le DTO → 502
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<Map<String, Object>> badGateway(DecodeException ex) {
+        return build(HttpStatus.BAD_GATEWAY, "Réponse illisible du service distant");
+    }
+
+    // service arrêté, absent d'Eureka ou trop lent → 503
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<Map<String, Object>> remoteUnavailable(FeignException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Service distant indisponible, réessayez plus tard");
     }
 }

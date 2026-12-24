@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.hotel.booking.dto.ReservationDetailsResponse;
 import tn.esprit.hotel.booking.dto.ReservationRequest;
 import tn.esprit.hotel.booking.dto.ReservationResponse;
 import tn.esprit.hotel.booking.service.ReservationService;
@@ -66,5 +67,10 @@ public class ReservationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable UUID id) {
         reservationService.supprimer(id);
+    }
+    // réservation enrichie : appels Feign vers Payment (et User)
+    @GetMapping("/{id}/details")
+    public ReservationDetailsResponse details(@PathVariable UUID id) {
+        return reservationService.details(id);
     }
 }
