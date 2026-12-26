@@ -79,7 +79,8 @@ public class NavetteController {
 
     @PatchMapping("/reservations-navette/{id}/statut")
     @Operation(operationId = "changerStatutReservationNavette",
-            summary = "Confirmer ou annuler une réservation de navette")
+            summary = "Confirmer ou annuler une réservation de navette",
+            description = "Publie un message dans RabbitMQ (transportQueue).")
     @ApiResponse(responseCode = "200", description = "Statut mis à jour")
     @ApiResponse(responseCode = "400", description = "Statut non accepté ou transition invalide",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiError.class)))

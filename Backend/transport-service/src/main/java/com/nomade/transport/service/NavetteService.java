@@ -10,6 +10,7 @@ import com.nomade.transport.enums.Aeroport;
 import com.nomade.transport.enums.Direction;
 import com.nomade.transport.exception.ConflictException;
 import com.nomade.transport.exception.ResourceNotFoundException;
+import com.nomade.transport.messaging.TransportProducer;
 import com.nomade.transport.repository.NavetteRepository;
 import com.nomade.transport.repository.ReservationNavetteRepository;
 import org.springframework.stereotype.Service;
@@ -23,11 +24,14 @@ public class NavetteService {
 
     private final NavetteRepository navetteRepository;
     private final ReservationNavetteRepository reservationRepository;
+    private final TransportProducer transportProducer;
 
     public NavetteService(NavetteRepository navetteRepository,
-                          ReservationNavetteRepository reservationRepository) {
+                          ReservationNavetteRepository reservationRepository,
+                          TransportProducer transportProducer) {
         this.navetteRepository = navetteRepository;
         this.reservationRepository = reservationRepository;
+        this.transportProducer = transportProducer;
     }
 
     @Transactional
@@ -84,6 +88,17 @@ public class NavetteService {
         ReservationNavette r = reservationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Réservation navette introuvable : " + id));
         LocationVoitureService.appliquerStatut(r, req.statut());
-        return reservationRepository.save(r);
+        ReservationNavette saved = reservationRepository.save(r);
+        // ASYNCHRONE : TransportBooked -> transportQueue
+        transportProducer.envoyerNotification(switch (req.statut()) {
+            case CONFIRMEE -> "Transport réservé : navette " + saved.getId()
+                    + " | client " + saved.getClientId()
+                    + " | " + saved.getNavette().getAeroport() + " " + saved.getNavette().getDirection()
+                    + " | le " + saved.getDateHeure()
+                    + " | " + saved.getNombrePassagers() + " passager(s)"
+                    + " | montant " + saved.getMontantTotal();
+            case ANNULEE -> "Transport annulé : navette " + saved.getId();
+        });
+        return saved;
     }
 }

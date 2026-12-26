@@ -6,9 +6,11 @@ import io.swagger.v3.oas.annotations.servers.Server;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 
 @SpringBootApplication
 @EnableDiscoveryClient
+@EnableFeignClients
 @OpenAPIDefinition(
         info = @Info(title = "Transport Service API", version = "1.0",
                 description = "Location de voitures et navettes aéroport-hôtel — Projet Nomade"),

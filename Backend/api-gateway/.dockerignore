@@ -1,0 +1,13 @@
+# Fichiers IntelliJ
+.idea
+*.iml
+
+# Code source (déjà compilé dans target/*.jar)
+src
+
+# Git
+.git
+.gitignore
+
+# Sauvegarde d'image (docker save) : trop lourde
+*.tar

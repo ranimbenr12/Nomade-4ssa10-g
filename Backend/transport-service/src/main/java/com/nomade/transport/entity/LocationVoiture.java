@@ -1,10 +1,13 @@
 package com.nomade.transport.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 
 @Entity
 @Table(name = "location_voiture")
@@ -14,8 +17,10 @@ public class LocationVoiture extends ReservationTransport {
     @JoinColumn(name = "vehicule_id")
     private Vehicule vehicule;
 
-    /** Réservation d'hôtel liée (id externe -> Booking Service), optionnelle. */
-    private Long reservationHotelId;
+    /** Réservation d'hôtel liée (id externe UUID -> Booking Service), optionnelle. */
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "reservation_hotel_uuid", length = 36)
+    private UUID reservationHotelId;
 
     @Column(nullable = false)
     private LocalDate dateDebut;
@@ -39,8 +44,8 @@ public class LocationVoiture extends ReservationTransport {
 
     public Vehicule getVehicule() { return vehicule; }
     public void setVehicule(Vehicule vehicule) { this.vehicule = vehicule; }
-    public Long getReservationHotelId() { return reservationHotelId; }
-    public void setReservationHotelId(Long reservationHotelId) { this.reservationHotelId = reservationHotelId; }
+    public UUID getReservationHotelId() { return reservationHotelId; }
+    public void setReservationHotelId(UUID reservationHotelId) { this.reservationHotelId = reservationHotelId; }
     public LocalDate getDateDebut() { return dateDebut; }
     public void setDateDebut(LocalDate dateDebut) { this.dateDebut = dateDebut; }
     public LocalDate getDateFin() { return dateFin; }

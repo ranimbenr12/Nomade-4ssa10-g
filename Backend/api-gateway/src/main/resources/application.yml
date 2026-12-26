@@ -42,7 +42,7 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
     register-with-eureka: true
     fetch-registry: true
     # la Gateway rafraichit son cache du registre toutes les 5 s (30 s par defaut)
@@ -50,7 +50,7 @@ eureka:
   instance:
     prefer-ip-address: true
     # en local : evite d'annoncer l'IP d'une carte virtuelle (169.254.x.x / VPN)
-    ip-address: 127.0.0.1
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
 
 info:
   app:

@@ -1,0 +1,133 @@
+# =====================================================================
+#  Nomade - stack du Transport Service dans Docker
+#
+#  1) Construire les .jar :   mvn clean package -DskipTests   (dans eureka-server, api-gateway et transport-service)
+#  2) Lancer :                docker compose up -d --build
+#  3) Ouvrir :
+#     - Eureka              http://localhost:8761
+#     - Swagger (Gateway)   http://localhost:8085/swagger-ui.html
+#     - RabbitMQ            http://localhost:15672   (guest / guest)
+#  4) Arreter :               docker compose down
+#
+#  La stack inclut aussi le Booking Service de l'equipe (image Docker Hub
+#  de Sarra) pour tester l'appel synchrone OpenFeign Transport -> Booking.
+# =====================================================================
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: transport-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: service_transport_db
+    ports:
+      - "3307:3306"          # 3307 cote PC : le 3306 est deja pris par le MySQL de XAMPP
+    volumes:
+      - transport-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: transport-rabbitmq
+    ports:
+      - "5672:5672"          # AMQP (les services)
+      - "15672:15672"        # interface web : voir transportQueue et ses messages
+
+  eureka-server:
+    build: ../eureka-server
+    image: rayenzouabi/eureka-server:1.0
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+
+  transport-service:
+    build: .
+    image: rayenzouabi/transport-service:1.0
+    container_name: transport-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/service_transport_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      # dans Docker, le service s'annonce a Eureka par son nom de conteneur (pas 127.0.0.1)
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: transport-service
+    restart: on-failure
+
+  api-gateway:
+    build: ../api-gateway
+    image: rayenzouabi/api-gateway:1.0
+    container_name: api-gateway
+    depends_on:
+      - eureka-server
+      - transport-service
+    ports:
+      - "8085:8085"
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+    restart: on-failure
+
+  # ------------------------------------------------------------------
+  #  Booking Service de l'equipe (pour tester l'appel OpenFeign)
+  # ------------------------------------------------------------------
+  booking-postgres:
+    image: postgres:16
+    container_name: booking-postgres
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sarra123.
+    ports:
+      - "5433:5432"
+    volumes:
+      - booking-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  booking-service:
+    image: sarrabattikh/booking-service:1.0
+    container_name: booking-service
+    depends_on:
+      booking-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8090:8090"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://booking-postgres:5432/booking_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: sarra123.
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFERIPADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: booking-service
+      NOMADE_USERCHECK_ENABLED: "false"   # User Service absent de cette stack
+    restart: on-failure
+
+volumes:
+  transport-data:
+  booking-data:

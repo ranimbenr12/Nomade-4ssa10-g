@@ -26,6 +26,11 @@ public class GlobalExceptionHandler {
         return body(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(ServiceIndisponibleException.class)
+    public ResponseEntity<ApiError> indisponible(ServiceIndisponibleException e) {
+        return body(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> invalid(MethodArgumentNotValidException e) {
         String details = e.getBindingResult().getFieldErrors().stream()

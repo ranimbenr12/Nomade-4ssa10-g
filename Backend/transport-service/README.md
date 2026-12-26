@@ -56,14 +56,64 @@ Le `pom.xml` contient `spring-cloud-starter-gateway` et `spring-cloud-starter-ne
 - Le filtre `CircuitBreaker` (`transportCB`) est placé sur la route `TRANSPORT`, avec un repli vers `/fallback/transport` (503 + `"degraded": true`).
 - Pour le tester : arrête les instances du Transport Service, relance plusieurs requêtes, puis regarde l'état sur http://localhost:8085/actuator/circuitbreakers (`OPEN`).
 
+## Communication entre microservices
+
+### Synchrone — OpenFeign (Transport → Booking)
+
+- Client : `client/BookingClient.java` utilise `@FeignClient(name = "booking-service")`. L'adresse de Booking est trouvée dans Eureka, sans URL ni port en dur.
+- Endpoint appelé : `GET /api/reservations/{id}/stay-info` de Booking, qui renvoie l'hôtel (nom, adresse, ville) et les dates du séjour.
+- Utilisé par :
+  - `GET /locations/suggestions?reservationHotelId=<uuid>` : renvoie le séjour lu dans Booking et les véhicules libres dans la ville de l'hôtel pendant le séjour ;
+  - `POST /locations` avec un `reservationHotelId` : Booking est appelé, et la location doit tomber pendant le séjour (sinon 400).
+- Gestion des erreurs (`client/BookingGateway.java`) :
+  - Booking répond 404 → **404** « Réservation d'hôtel introuvable » ;
+  - Booking est arrêté ou absent d'Eureka → **503** « Booking Service indisponible ».
+- Les appels Feign sont affichés dans la console (`logger-level=basic`), avec un timeout de 2 s pour la connexion et de 3 s pour la lecture.
+
+### Asynchrone — RabbitMQ (Transport → transportQueue)
+
+- On utilise le même broker et le même principe que Booking et Payment : une queue durable et des messages texte.
+- Quand une location ou une réservation de navette est **confirmée**, Transport publie dans `transportQueue` (`messaging/TransportProducer.java`) :
+  `Transport réservé : location 12 | client 1 | véhicule Kia Picanto | du 2027-07-01 au 2027-07-05 | réservation hôtel <uuid> | montant 360`
+- Quand elle est **annulée**, il publie : `Transport annulé : location 12`.
+- Le message part **après le commit** en base. Si RabbitMQ est arrêté, la confirmation réussit quand même et le message est seulement logué.
+- Transport **n'écoute pas** `reservationQueue`. Cette queue est déjà lue par Payment, et deux consommateurs sur la même queue se partageraient les messages.
+- Pour voir les messages : http://localhost:15672 (guest / guest) → **Queues** → `transportQueue` → **Get messages**.
+
+## Docker
+
+Chaque service a un `Dockerfile` (image `eclipse-temurin:17-jre` qui copie `target/*.jar`), comme celui de Booking.
+
+```bash
+# dans Backend/eureka-server, Backend/api-gateway et Backend/transport-service :
+mvn clean package -DskipTests                         # construit le .jar de chaque module
+# puis dans Backend/transport-service :
+docker compose up -d --build                          # MySQL, RabbitMQ, Eureka, Transport, Gateway + Booking de l'équipe
+docker compose down                                   # tout arrêter
+```
+
+| Conteneur | Port sur le PC |
+|---|---|
+| transport-mysql | 3307 (le 3306 reste au MySQL de XAMPP) |
+| transport-rabbitmq | 5672 et 15672 (interface web) |
+| eureka-server | 8761 |
+| transport-service | 8084 |
+| api-gateway | 8085 |
+| booking-service / booking-postgres (option) | 8090 / 5433 |
+
+**Avant `docker compose up`**, arrête les services lancés dans IntelliJ et le RabbitMQ du compose de Booking s'il tourne : ils utilisent les mêmes ports.
+
+Dans Docker, chaque service s'annonce à Eureka par son nom de conteneur (`EUREKA_INSTANCE_HOSTNAME`), et non par `127.0.0.1`.
+
 ## Contrat d'API (via la Gateway, http://localhost:8085)
 
 | Méthode | Endpoint | Action | Codes |
 |---|---|---|---|
 | POST | `/vehicules` | Ajouter un véhicule | 201, 400, 409 |
 | GET | `/vehicules?ville=&debut=&fin=` | Véhicules disponibles | 200, 400 |
-| POST | `/locations` | Louer une voiture | 201, 400, 404, 409 |
-| PATCH | `/locations/{id}/statut` | Confirmer / annuler (`{"statut":"CONFIRMEE"}`) | 200, 400, 404 |
+| GET | `/locations/suggestions?reservationHotelId=` | Séjour (Booking, OpenFeign) + véhicules libres | 200, 404, 503 |
+| POST | `/locations` | Louer une voiture (Booking appelé si `reservationHotelId`) | 201, 400, 404, 409, 503 |
+| PATCH | `/locations/{id}/statut` | Confirmer / annuler (`{"statut":"CONFIRMEE"}`) → message RabbitMQ | 200, 400, 404 |
 | POST | `/navettes` | Ajouter une navette *(ajouté pour les tests)* | 201, 400 |
 | GET | `/navettes?aeroport=&direction=[&dateHeure=]` | Chercher une navette | 200, 400 |
 | POST | `/navettes/{id}/reservations` | Réserver une navette | 201, 400, 404, 409 |
@@ -71,7 +121,4 @@ Le `pom.xml` contient `spring-cloud-starter-gateway` et `spring-cloud-starter-ne
 
 **Pas encore implémenté** (hors chapitres 4 et 5) :
 - le 401 (sécurité / JWT) ;
-- l'appel OpenFeign vers le Booking Service ;
-- les événements Kafka `ReservationConfirmed` et `TransportBooked`.
-
-Un `TODO` marque l'endroit où publier `TransportBooked`.
+- l'écoute de « Réservation confirmée » publiée par Booking : il faudrait un exchange partagé par toute l'équipe (voir la partie asynchrone).

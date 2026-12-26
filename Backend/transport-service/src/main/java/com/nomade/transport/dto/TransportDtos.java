@@ -7,6 +7,8 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 
 /** Corps des requêtes (validés -> 400 si invalides). Les exemples pré-remplissent « Try it out ». */
 public final class TransportDtos {
@@ -32,7 +34,10 @@ public final class TransportDtos {
     public record LocationRequest(
             @Schema(example = "1", description = "Client (id User Service)") @NotNull Long clientId,
             @Schema(example = "1") @NotNull Long vehiculeId,
-            @Schema(example = "100", description = "Réservation d'hôtel liée (id Booking Service), optionnelle") Long reservationHotelId,
+            @Schema(example = "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                    description = "Réservation d'hôtel liée (UUID Booking Service), optionnelle. "
+                            + "Si elle est fournie, Transport appelle Booking (OpenFeign) pour vérifier le séjour.")
+            UUID reservationHotelId,
             @Schema(example = "2027-07-01") @NotNull @FutureOrPresent LocalDate dateDebut,
             @Schema(example = "2027-07-05") @NotNull LocalDate dateFin,
             @Schema(example = "Aéroport Enfidha") @NotBlank String lieuPrise,
@@ -72,5 +77,14 @@ public final class TransportDtos {
             Long id, Long hotelId, Aeroport aeroport, Direction direction,
             int capacite, BigDecimal prixParPersonne,
             @Schema(description = "Calculé seulement si dateHeure est fourni") Integer placesRestantes) {
+    }
+
+    /** Réponse de GET /locations/suggestions : séjour lu dans Booking + véhicules libres pendant le séjour. */
+    @Schema(name = "SuggestionTransport")
+    public record SuggestionTransport(
+            @Schema(description = "Séjour renvoyé par Booking (appel synchrone OpenFeign)")
+            com.nomade.transport.client.StayInfo sejour,
+            @Schema(description = "Véhicules disponibles dans la ville de l'hôtel pendant le séjour")
+            List<com.nomade.transport.entity.Vehicule> vehiculesDisponibles) {
     }
 }
